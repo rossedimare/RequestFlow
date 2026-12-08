@@ -16,6 +16,11 @@ use Tests\TestCase;
 
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
+    // Safety net: any HTTP request a test has not faked throws instead of leaving the machine.
+    ->beforeEach(function () {
+        config(['inertia.ssr.enabled' => false]);
+        Http::preventStrayRequests();
+    })
     ->in('Feature');
 
 /*
@@ -47,4 +52,25 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+/**
+ * Fake both Frankfurter endpoints. Pass $rate to replace the rate endpoint's
+ * behaviour (an error response, a failed connection, ...).
+ */
+function fakeFrankfurter(mixed $rate = null, mixed $currencies = null): void
+{
+    Http::fake([
+        'api.frankfurter.dev/v2/currencies' => $currencies ?? Http::response([
+            ['iso_code' => 'EUR', 'name' => 'Euro', 'symbol' => '€', 'type' => 'currency'],
+            ['iso_code' => 'GBP', 'name' => 'British Pound', 'symbol' => '£', 'type' => 'currency'],
+            ['iso_code' => 'XAU', 'name' => 'Gold', 'symbol' => null, 'type' => 'metal'],
+        ]),
+        'api.frankfurter.dev/v2/rate/*' => $rate ?? Http::response([
+            'date' => '2026-12-03',
+            'base' => 'USD',
+            'quote' => 'EUR',
+            'rate' => 0.9,
+        ]),
+    ]);
 }

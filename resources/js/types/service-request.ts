@@ -35,6 +35,10 @@ export type ServiceRequest = {
     created_at: string;
     updated_at: string;
     creator: { id: number; name: string } | null;
+    amount_usd: string | null;
+    target_currency: string | null;
+    converted_amount: string | null;
+    exchange_rate_date: string | null;
 };
 
 // What the current user may do with a request, computed by the server policy.
@@ -59,4 +63,10 @@ export type ServiceRequestFilters = {
     search: string | null;
     status: RequestStatus | null;
     priority: RequestPriority | null;
+};
+
+export type Currency = {
+    iso_code: string;
+    name: string;
+    symbol: string | null;
 };

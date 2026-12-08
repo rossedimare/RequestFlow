@@ -32,6 +32,8 @@ class StoreServiceRequestRequest extends FormRequest
             'title' => $this->titleRules(),
             'description' => $this->descriptionRules(),
             'priority' => ['sometimes', ...$this->priorityRules()],
+            'amount_usd' => $this->amountUsdRules(),
+            'target_currency' => $this->targetCurrencyRules(),
         ];
     }
 }

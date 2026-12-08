@@ -2,8 +2,15 @@ import { Head } from '@inertiajs/react';
 import Heading from '@/components/heading';
 import { ServiceRequestForm } from '@/components/service-requests/service-request-form';
 import { index, store } from '@/routes/service-requests';
+import type { Currency } from '@/types/service-request';
 
-export default function ServiceRequestsCreate() {
+export default function ServiceRequestsCreate({
+    currencies,
+    currenciesAvailable,
+}: {
+    currencies: Currency[];
+    currenciesAvailable: boolean;
+}) {
     return (
         <>
             <Head title="New request" />
@@ -18,6 +25,8 @@ export default function ServiceRequestsCreate() {
                     action={store.form()}
                     submitLabel="Create request"
                     cancelHref={index().url}
+                    currencies={currencies}
+                    currenciesAvailable={currenciesAvailable}
                 />
             </div>
         </>

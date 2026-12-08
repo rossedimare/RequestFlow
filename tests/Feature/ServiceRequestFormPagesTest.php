@@ -4,6 +4,8 @@ use App\Models\ServiceRequest;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
+beforeEach(fn () => fakeFrankfurter());
+
 test('guests are redirected to login from the create and edit pages', function () {
     $serviceRequest = ServiceRequest::factory()->create();
 
@@ -62,7 +64,7 @@ test('creating a request flashes a success toast', function () {
             'title' => 'Replace broken monitor',
             'description' => 'The monitor on desk 12 flickers.',
         ])
-        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Request created.']);
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Request saved successfully.']);
 });
 
 test('updating a request flashes a success toast', function () {
@@ -76,5 +78,5 @@ test('updating a request flashes a success toast', function () {
             'status' => 'resolved',
             'priority' => 'low',
         ])
-        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Request updated.']);
+        ->assertInertiaFlash('toast', ['type' => 'success', 'message' => 'Request saved successfully.']);
 });

@@ -9,6 +9,7 @@ import type {
     ServiceRequest,
     ServiceRequestPermissions,
 } from '@/types/service-request';
+import { formatCurrency, dateFormat } from '@/lib/formatters';
 
 type Props = {
     serviceRequest: ServiceRequest;
@@ -21,6 +22,12 @@ const dateTimeFormat = new Intl.DateTimeFormat('en-US', {
 });
 
 export default function ServiceRequestsShow({ serviceRequest, can }: Props) {
+    const hasBudget = serviceRequest.amount_usd !== null;
+    const hasTargetCurrency = serviceRequest.target_currency !== null;
+    const hasConversion =
+        serviceRequest.converted_amount !== null &&
+        serviceRequest.target_currency !== null;
+
     return (
         <>
             <Head title={serviceRequest.title} />
@@ -110,6 +117,60 @@ export default function ServiceRequestsShow({ serviceRequest, can }: Props) {
                         </div>
                     </dl>
                 </div>
+
+                {hasBudget && (
+                    <section className="space-y-4 rounded-xl border border-sidebar-border/70 p-6 dark:border-sidebar-border">
+                        <h3 className="text-lg font-medium">Budget</h3>
+
+                        <dl className="grid gap-6 md:grid-cols-2">
+                            <div className="space-y-1">
+                                <dt className="text-sm text-muted-foreground">
+                                    Original amount
+                                </dt>
+                                <dd className="text-xl font-semibold">
+                                    {formatCurrency(
+                                        serviceRequest.amount_usd!,
+                                        'USD',
+                                    )}
+                                </dd>
+                            </div>
+
+                            {hasTargetCurrency && (
+                                <div className="space-y-1">
+                                    <dt className="text-sm text-muted-foreground">
+                                        Converted amount
+                                    </dt>
+
+                                    <dd className="text-xl font-semibold">
+                                        {hasConversion ? (
+                                            formatCurrency(
+                                                serviceRequest.converted_amount!,
+                                                serviceRequest.target_currency!,
+                                            )
+                                        ) : (
+                                            <span className="text-sm font-medium text-amber-600 dark:text-amber-400">
+                                                Conversion to{' '}
+                                                {serviceRequest.target_currency}{' '}
+                                                unavailable
+                                            </span>
+                                        )}
+                                    </dd>
+                                </div>
+                            )}
+                        </dl>
+                        {hasConversion &&
+                            serviceRequest.exchange_rate_date !== null && (
+                                <p className="border-t pt-3 text-sm text-muted-foreground">
+                                    Exchange rate date:{' '}
+                                    {dateFormat.format(
+                                        new Date(
+                                            serviceRequest.exchange_rate_date,
+                                        ),
+                                    )}
+                                </p>
+                            )}
+                    </section>
+                )}
             </div>
         </>
     );

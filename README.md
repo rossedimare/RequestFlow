@@ -17,6 +17,7 @@ The project is covered by automated tests (Pest), static analysis and a GitHub A
 ## 2. Features
 
 - **Request management**: create, view, edit and delete service requests with a title, description, status, priority and timestamps.
+- **Optional budgets and currency conversion**: enter a budget in USD (from 0 to 999,999,999.99, with up to two decimal places) and optionally convert a positive amount to another currency using Frankfurter. The request details show the saved converted amount and exchange rate date.
 - **Status and priority**: four statuses (open, in progress, resolved, closed) and four priorities (low, medium, high, urgent). New requests always start as open.
 - **Search, filtering and pagination**: case-insensitive search in the title and description, filters for status and priority, 15 requests per page.
 - **Authorization**: everyone signed in can view all requests and create new ones, but only a request's creator can edit or delete it. The server enforces this, and the Edit and Delete buttons are only shown to the creator.
@@ -49,6 +50,7 @@ The project is covered by automated tests (Pest), static analysis and a GitHub A
 | Build tooling       | Vite+, React Compiler                                                   |
 | Database            | SQLite (local development and tests), PostgreSQL on Neon (production)   |
 | Email               | Brevo transactional email HTTP API                                      |
+| Exchange rates      | Frankfurter v2 HTTP API                                                 |
 | Testing and quality | Pest, PHPStan (Larastan, level 7), Pint                                 |
 | CI                  | GitHub Actions                                                          |
 | Deployment          | Docker (Apache + PHP 8.5) on Render                                     |
@@ -61,13 +63,17 @@ The project is covered by automated tests (Pest), static analysis and a GitHub A
 - **Email through Brevo's HTTP API, with no extra package.** A small custom Symfony mail transport uses Laravel's HTTP client. Some hosting plans block outbound SMTP, which is why it uses HTTP. The transport:
     - requires an exact `201` response with a message id, and never follows redirects;
     - reports every failure as a `TransportException` whose message never contains the API key or any email content.
-- **Graceful degradation.** If a verification email cannot be sent after a profile email change, the change is kept and the user is told to use the resend link.
+- **Currency conversion.** `FrankfurterService` uses Laravel's HTTP client to fetch supported currencies and exchange rates. The valid currency list is cached for 24 hours; failed or malformed responses are not cached. The server validates new target currencies against that list, validates the rate and date, and checks that the converted amount fits the database column. The original USD amount, target currency, converted amount and exchange rate date are stored on the request. Editing a request with a positive budget and a selected currency prompts for confirmation before attempting to refresh the conversion.
+- **Graceful degradation.** If a verification email cannot be sent after a profile email change, the change is kept and the user is told to use the resend link. Currency conversion failures also have explicit handling:
+    - Requests can be created and edited without a conversion even when the currency list is unavailable. If an existing request has a target currency, the form locks its budget during a known list outage and permits editing other fields without changing the saved budget.
+    - If a rate lookup fails, the request is saved with a warning. The previous conversion is preserved when the amount and target currency are unchanged; otherwise the converted amount and rate date are cleared.
+    - A previously saved target currency can be retained without revalidating it against the external list, even if it is no longer listed. New target currencies must still be validated; if the list cannot be retrieved, the user receives a validation error.
 - **Database-backed sessions and cache.** Render's free plan has an ephemeral filesystem, so nothing important is stored on disk.
 - **Reverse proxy awareness.** Behind Render's TLS proxy the app trusts only the `X-Forwarded-Proto` and `X-Forwarded-Port` headers, from the proxies listed in `TRUSTED_PROXIES`. It does not trust `X-Forwarded-For` or `X-Forwarded-Host`, so clients cannot spoof their IP or host.
 
 ## 6. Testing & CI
 
-The test suite uses Pest. It covers requests (CRUD, search, filtering, validation, authorization), authentication, email verification, password reset, profile updates, the rate limit, trusted proxy handling and the Brevo transport. Tests run against an in-memory SQLite database, and the Brevo API is faked, so no test touches your local data or the network.
+The test suite uses Pest. It covers requests (CRUD, search, filtering, validation, authorization), authentication, email verification, password reset, profile updates, the rate limit, trusted proxy handling and the Brevo transport. Currency conversion tests cover budget limits, partial updates, currency validation, API failures, malformed responses, conversion overflow, cache reuse and expiration, and Inertia form props. Tests run against an in-memory SQLite database. Brevo and Frankfurter HTTP calls are faked, and unexpected outbound HTTP requests are prevented. The React confirmation dialog and unavailable-currency states are also checked manually in the browser.
 
 ```bash
 composer test         # Pint (check only), PHPStan, then the Pest test suite

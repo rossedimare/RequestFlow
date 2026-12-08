@@ -5,6 +5,8 @@ use App\Enums\RequestStatus;
 use App\Models\ServiceRequest;
 use App\Models\User;
 
+beforeEach(fn () => fakeFrankfurter());
+
 function validPayload(array $overrides = []): array
 {
     return array_merge([

@@ -22,9 +22,13 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read User|null $creator
+ * @property string|null $amount_usd
+ * @property string|null $target_currency
+ * @property string|null $converted_amount
+ * @property Carbon|null $exchange_rate_date
  */
 // user_id is intentionally not fillable: it is set from the authenticated user.
-#[Fillable(['title', 'description', 'status', 'priority'])]
+#[Fillable(['title', 'description', 'status', 'priority', 'amount_usd', 'target_currency', 'converted_amount', 'exchange_rate_date'])]
 class ServiceRequest extends Model
 {
     /** @use HasFactory<ServiceRequestFactory> */
@@ -41,6 +45,9 @@ class ServiceRequest extends Model
             'user_id' => 'integer',
             'status' => RequestStatus::class,
             'priority' => RequestPriority::class,
+            'amount_usd' => 'decimal:2',
+            'converted_amount' => 'decimal:2',
+            'exchange_rate_date' => 'date',
         ];
     }
 
