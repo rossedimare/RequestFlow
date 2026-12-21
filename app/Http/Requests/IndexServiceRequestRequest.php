@@ -30,6 +30,22 @@ class IndexServiceRequestRequest extends FormRequest
             'search' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', Rule::enum(RequestStatus::class)],
             'priority' => ['nullable', Rule::enum(RequestPriority::class)],
+
+            'sort' => [
+                'nullable',
+                Rule::in([
+                    'title',
+                    'status',
+                    'priority',
+                    'created_by',
+                    'created_at',
+                ]),
+            ],
+
+            'direction' => [
+                'nullable',
+                Rule::in(['asc', 'desc']),
+            ],
         ];
     }
 }

@@ -5,7 +5,7 @@
 
 ## 1. Overview & Live Demo
 
-RequestFlow is a full-stack service request management application, built as a portfolio project. It combines a Laravel 13 backend with a React 19 and TypeScript frontend, connected through Inertia.js. Authenticated users submit, track and update internal business requests, and a central "My Applications" dashboard acts as the entry point to the available applications.
+RequestFlow is a full-stack service request management application, built as a portfolio project. It combines a Laravel 13 backend with a React 19 and TypeScript frontend, connected through Inertia.js. Authenticated users submit, track and update internal business requests, monitor their budgets with a dashboard and exportable reports, and a central "My Applications" dashboard acts as the entry point to the available applications.
 
 The project is covered by automated tests (Pest), static analysis and a GitHub Actions CI pipeline, and it runs in the cloud as a Docker image on Render with a Neon PostgreSQL database.
 
@@ -19,12 +19,14 @@ The project is covered by automated tests (Pest), static analysis and a GitHub A
 - **Request management**: create, view, edit and delete service requests with a title, description, status, priority and timestamps.
 - **Optional budgets and currency conversion**: enter a budget in USD (from 0 to 999,999,999.99, with up to two decimal places) and optionally convert a positive amount to another currency using Frankfurter. The request details show the saved converted amount and exchange rate date.
 - **Status and priority**: four statuses (open, in progress, resolved, closed) and four priorities (low, medium, high, urgent). New requests always start as open.
-- **Search, filtering and pagination**: case-insensitive search in the title and description, filters for status and priority, 15 requests per page.
+- **Search, filtering, sorting and pagination**: case-insensitive search in the title and description, filters for status and priority, sortable columns (title, status, priority, creator and creation date), 15 requests per page.
+- **Budgets dashboard**: a separate Budgets application lists the requests with a USD budget above zero. It shows four KPIs (total budget, number of budgeted requests, active budget for open and in-progress requests, and average budget) and charts of the budget by status and by priority. Requests can be filtered by search text, status, priority, creation date range and minimum and maximum budget (all limits inclusive) and sorted by any column. The KPIs and charts always cover every filtered request, not just the current page.
+- **CSV export, printable report and PDF**: Budgets can export every filtered request in the chosen order as a CSV file (semicolon-separated, UTF-8 with BOM, decimal point, no currency symbols). A report page shows the applied filters, KPIs, charts and the complete table, ready to print. The PDF is generated in the browser with jsPDF and jsPDF-AutoTable and downloaded directly from Budgets or from the report. If a title or the search text contains characters the bundled font cannot render (for example emoji), the app shows a warning and suggests using Print instead.
 - **Authorization**: everyone signed in can view all requests and create new ones, but only a request's creator can edit or delete it. The server enforces this, and the Edit and Delete buttons are only shown to the creator.
-- **Authentication**: registration, login, password reset and email verification through Laravel Fortify. The dashboard and the requests require a verified email address. Unverified users can still update their profile, resend the verification email and delete their account.
+- **Authentication**: registration, login, password reset and email verification through Laravel Fortify. The dashboard, the requests and Budgets require a verified email address. Unverified users can still update their profile, resend the verification email and delete their account.
 - **Email changes**: changing the email address clears the verification and sends a new link. Each user can change their email at most 3 times per hour (name-only updates are never limited). If the email cannot be delivered, the profile is still saved and a warning is shown.
 - **User settings**: profile, security (password) and appearance pages.
-- **Application launcher**: the "My Applications" dashboard lists applications from a typed registry (`resources/js/config/applications.ts`), which currently contains RequestFlow.
+- **Application launcher**: the "My Applications" dashboard lists applications from a typed registry (`resources/js/config/applications.ts`), which currently contains RequestFlow and Budgets.
 
 ## 3. Screenshots
 
@@ -51,6 +53,7 @@ The project is covered by automated tests (Pest), static analysis and a GitHub A
 | Database            | SQLite (local development and tests), PostgreSQL on Neon (production)   |
 | Email               | Brevo transactional email HTTP API                                      |
 | Exchange rates      | Frankfurter v2 HTTP API                                                 |
+| PDF reports         | jsPDF and jsPDF-AutoTable (in the browser), Noto Sans font (SIL OFL)    |
 | Testing and quality | Pest, PHPStan (Larastan, level 7), Pint                                 |
 | CI                  | GitHub Actions                                                          |
 | Deployment          | Docker (Apache + PHP 8.5) on Render                                     |
@@ -64,6 +67,12 @@ The project is covered by automated tests (Pest), static analysis and a GitHub A
     - requires an exact `201` response with a message id, and never follows redirects;
     - reports every failure as a `TransportException` whose message never contains the API key or any email content.
 - **Currency conversion.** `FrankfurterService` uses Laravel's HTTP client to fetch supported currencies and exchange rates. The valid currency list is cached for 24 hours; failed or malformed responses are not cached. The server validates new target currencies against that list, validates the rate and date, and checks that the converted amount fits the database column. The original USD amount, target currency, converted amount and exchange rate date are stored on the request. Editing a request with a positive budget and a selected currency prompts for confirmation before attempting to refresh the conversion.
+- **Budgets share one query.** A budget is a service request with `amount_usd` above zero. A single filtered query feeds the dashboard, the CSV export and the report, so they always agree, and the KPIs and chart totals are computed in the database over the whole filtered set. `IndexBudgetRequest` validates the filters (whitelisted sort column and direction, amounts with at most two decimal places, an end date not before the start date), and the Budgets routes require a signed-in user with a verified email address. Sorting is shared with the requests list through `ServiceRequestOrdering`: statuses and priorities follow their natural order instead of the alphabet, titles and creator names ignore letter case, and ties are broken by id so a row is never repeated or skipped between pages.
+- **Exports and the report endpoint.**
+    - The CSV is streamed row by row, so a large export is not loaded into memory. It uses a semicolon separator, a UTF-8 BOM, a decimal point and no currency symbols. A title that a spreadsheet could run as a formula (for example one starting with `=`, `+`, `-` or `@`) is prefixed with an apostrophe.
+    - `GET /budgets/report` returns the Inertia report page, or JSON when the request sends `Accept: application/json`. The JSON contains the KPIs, the chart groups, every filtered row in order, the filters, the sort and the generation time, and it is sent with `Cache-Control: private, no-store`.
+    - The PDF is built in the browser from that JSON, so the server needs no PDF engine. The Noto Sans fonts are bundled in `public/fonts/pdf/` with their SIL OFL 1.1 license, and the text is checked against the font before drawing. Print opens the report page and the browser's print dialog.
+- **Dates and time zones.** Creation dates in Budgets (table, date filters, CSV and PDF) are in UTC. The report's generation date and time is shown in the viewer's local time.
 - **Graceful degradation.** If a verification email cannot be sent after a profile email change, the change is kept and the user is told to use the resend link. Currency conversion failures also have explicit handling:
     - Requests can be created and edited without a conversion even when the currency list is unavailable. If an existing request has a target currency, the form locks its budget during a known list outage and permits editing other fields without changing the saved budget.
     - If a rate lookup fails, the request is saved with a warning. The previous conversion is preserved when the amount and target currency are unchanged; otherwise the converted amount and rate date are cleared.
@@ -73,7 +82,7 @@ The project is covered by automated tests (Pest), static analysis and a GitHub A
 
 ## 6. Testing & CI
 
-The test suite uses Pest. It covers requests (CRUD, search, filtering, validation, authorization), authentication, email verification, password reset, profile updates, the rate limit, trusted proxy handling and the Brevo transport. Currency conversion tests cover budget limits, partial updates, currency validation, API failures, malformed responses, conversion overflow, cache reuse and expiration, and Inertia form props. Tests run against an in-memory SQLite database. Brevo and Frankfurter HTTP calls are faked, and unexpected outbound HTTP requests are prevented. The React confirmation dialog and unavailable-currency states are also checked manually in the browser.
+The test suite uses Pest. It covers requests (CRUD, search, filtering, sorting, validation, authorization), Budgets (authorization, filters, KPIs and charts, ordering and pagination, the CSV export including formula protection, and the report in both its Inertia and JSON forms), authentication, email verification, password reset, profile updates, the rate limit, trusted proxy handling and the Brevo transport. Currency conversion tests cover budget limits, partial updates, currency validation, API failures, malformed responses, conversion overflow, cache reuse and expiration, and Inertia form props. Tests run against an in-memory SQLite database. Brevo and Frankfurter HTTP calls are faked, and unexpected outbound HTTP requests are prevented. The React confirmation dialog, unavailable-currency states, PDF rendering and printing are checked manually in the browser.
 
 ```bash
 composer test         # Pint (check only), PHPStan, then the Pest test suite
@@ -166,3 +175,5 @@ The image already defaults `APP_ENV=production`, `APP_DEBUG=false` and `LOG_CHAN
 ## 9. License
 
 This project is licensed under the [MIT License](LICENSE).
+
+The Noto Sans fonts used for PDF reports in `public/fonts/pdf/` are licensed under the [SIL Open Font License 1.1](public/fonts/pdf/OFL.txt).

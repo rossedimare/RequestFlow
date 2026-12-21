@@ -7,6 +7,7 @@ use App\Http\Requests\StoreServiceRequestRequest;
 use App\Http\Requests\UpdateServiceRequestRequest;
 use App\Models\ServiceRequest;
 use App\Services\FrankfurterService;
+use App\Support\ServiceRequestOrdering;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
@@ -30,17 +31,39 @@ class ServiceRequestController extends Controller
             'priority' => $request->validated('priority'),
         ];
 
+        $sort = match ($request->validated('sort')) {
+            'title' => 'title',
+            'status' => 'status',
+            'priority' => 'priority',
+            'created_by' => 'created_by',
+            default => 'created_at',
+        };
+
+        $direction = $request->validated('direction') === 'asc'
+            ? 'asc'
+            : 'desc';
+
+        $query = ServiceRequest::query()
+            ->with('creator:id,name')
+            ->search($filters['search'])
+            ->when($filters['status'], fn (Builder $query, string $status) => $query->where('status', $status))
+            ->when($filters['priority'], fn (Builder $query, string $priority) => $query->where('priority', $priority));
+
         return Inertia::render('service-requests/index', [
-            'serviceRequests' => ServiceRequest::query()
-                ->with('creator:id,name')
-                ->search($filters['search'])
-                ->when($filters['status'], fn (Builder $query, string $status) => $query->where('status', $status))
-                ->when($filters['priority'], fn (Builder $query, string $priority) => $query->where('priority', $priority))
-                ->latest()
-                ->latest('id')
+            'serviceRequests' => ServiceRequestOrdering::apply(
+                $query,
+                $sort,
+                $direction
+            )
                 ->paginate(15)
                 ->withQueryString(),
+
             'filters' => $filters,
+
+            'sort' => [
+                'column' => $sort,
+                'direction' => $direction,
+            ],
         ]);
     }
 

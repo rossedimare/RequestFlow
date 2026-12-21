@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BudgetController;
 use App\Http\Controllers\ServiceRequestController;
 use Illuminate\Support\Facades\Route;
 
@@ -13,6 +14,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::resource('service-requests', ServiceRequestController::class)
         ->only(['index', 'create', 'show', 'edit', 'store', 'update', 'destroy']);
+
+    Route::get('budgets', [BudgetController::class, 'index'])
+        ->name('budgets.index');
+
+    Route::get('budgets/export/csv', [BudgetController::class, 'exportCsv'])
+        ->name('budgets.exportCsv');
+
+    Route::get('budgets/report', [BudgetController::class, 'report'])
+        ->name('budgets.report');
 });
 
 require __DIR__.'/settings.php';

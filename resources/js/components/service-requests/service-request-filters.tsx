@@ -1,37 +1,28 @@
 import { router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@/components/ui/select';
 import { index } from '@/routes/service-requests';
-import {
-    PRIORITY_LABELS,
-    REQUEST_PRIORITIES,
-    REQUEST_STATUSES,
-    STATUS_LABELS,
+import type {
+    ServiceRequestFilters as Filters,
+    ServiceRequestSort,
 } from '@/types/service-request';
-import type { ServiceRequestFilters as Filters } from '@/types/service-request';
+import { ServiceRequestFilterFields } from '@/components/service-requests/service-request-filter-fields';
 
-// Radix Select does not allow an empty string as an item value, so
-// "no filter" is this sentinel and it is never sent to the server.
-const ALL = 'all';
 const SEARCH_DEBOUNCE_MS = 300;
 
 type Params = {
     search: string;
     status: string | null;
     priority: string | null;
+    sort: ServiceRequestSort;
 };
 
-// Only non-empty values are sent, so the URL stays clean (no ?status=&priority=).
-function visit({ search, status, priority }: Params) {
-    const query: Record<string, string> = {};
+// Only non-empty filters are sent, while preserving the selected ordering.
+function visit({ search, status, priority, sort }: Params) {
+    const query: Record<string, string> = {
+        sort: sort.column,
+        direction: sort.direction,
+    };
 
     if (search.trim() !== '') {
         query.search = search.trim();
@@ -52,11 +43,16 @@ function visit({ search, status, priority }: Params) {
     });
 }
 
-export function ServiceRequestFilters({ filters }: { filters: Filters }) {
+type Props = {
+    filters: Filters;
+    sort: ServiceRequestSort;
+};
+
+export function ServiceRequestFilters({ filters, sort }: Props) {
     const [search, setSearch] = useState(filters.search ?? '');
 
     // Debounced automatic search: wait until the user stops typing.
-    // Re-running when status/priority change cancels a stale pending search.
+    // Re-running when filters or ordering change cancels a stale pending search.
     useEffect(() => {
         if (search.trim() === (filters.search ?? '')) {
             return;
@@ -68,85 +64,54 @@ export function ServiceRequestFilters({ filters }: { filters: Filters }) {
                     search,
                     status: filters.status,
                     priority: filters.priority,
+                    sort,
                 }),
             SEARCH_DEBOUNCE_MS,
         );
 
         return () => clearTimeout(timeout);
-    }, [search, filters.search, filters.status, filters.priority]);
+    }, [search, filters.search, filters.status, filters.priority, sort]);
 
     const hasActiveFilters =
         search !== '' || filters.status !== null || filters.priority !== null;
 
     return (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <Input
-                type="search"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search by title or description"
-                aria-label="Search requests"
-                className="sm:max-w-xs"
-            />
-
-            <Select
-                value={filters.status ?? ALL}
-                onValueChange={(value) =>
+            <ServiceRequestFilterFields
+                search={search}
+                status={filters.status}
+                priority={filters.priority}
+                onSearchChange={setSearch}
+                onStatusChange={(status) =>
                     visit({
                         search,
-                        status: value === ALL ? null : value,
+                        status,
                         priority: filters.priority,
+                        sort,
                     })
                 }
-            >
-                <SelectTrigger
-                    aria-label="Filter by status"
-                    className="sm:w-44"
-                >
-                    <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value={ALL}>All statuses</SelectItem>
-                    {REQUEST_STATUSES.map((status) => (
-                        <SelectItem key={status} value={status}>
-                            {STATUS_LABELS[status]}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
-
-            <Select
-                value={filters.priority ?? ALL}
-                onValueChange={(value) =>
+                onPriorityChange={(priority) =>
                     visit({
                         search,
                         status: filters.status,
-                        priority: value === ALL ? null : value,
+                        priority,
+                        sort,
                     })
                 }
-            >
-                <SelectTrigger
-                    aria-label="Filter by priority"
-                    className="sm:w-44"
-                >
-                    <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                    <SelectItem value={ALL}>All priorities</SelectItem>
-                    {REQUEST_PRIORITIES.map((priority) => (
-                        <SelectItem key={priority} value={priority}>
-                            {PRIORITY_LABELS[priority]}
-                        </SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
+            />
 
             {hasActiveFilters && (
                 <Button
                     variant="ghost"
                     onClick={() => {
                         setSearch('');
-                        visit({ search: '', status: null, priority: null });
+
+                        visit({
+                            search: '',
+                            status: null,
+                            priority: null,
+                            sort,
+                        });
                     }}
                 >
                     Clear filters

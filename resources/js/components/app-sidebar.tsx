@@ -1,5 +1,11 @@
 import { Link } from '@inertiajs/react';
-import { BookOpen, ClipboardList, FolderGit2, LayoutGrid } from 'lucide-react';
+import {
+    BookOpen,
+    ClipboardList,
+    FolderGit2,
+    LayoutGrid,
+    Wallet,
+} from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -16,6 +22,7 @@ import {
 import { dashboard } from '@/routes';
 import { index as serviceRequestsIndex } from '@/routes/service-requests';
 import type { NavItem } from '@/types';
+import { index as budgetsIndex } from '@/routes/budgets';
 
 const mainNavItems: NavItem[] = [
     {
@@ -27,6 +34,11 @@ const mainNavItems: NavItem[] = [
         title: 'Requests',
         href: serviceRequestsIndex(),
         icon: ClipboardList,
+    },
+    {
+        title: 'Budgets',
+        href: budgetsIndex(),
+        icon: Wallet,
     },
 ];
 

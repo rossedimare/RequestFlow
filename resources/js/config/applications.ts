@@ -1,7 +1,8 @@
 import type { InertiaLinkProps } from '@inertiajs/react';
-import { ClipboardList } from 'lucide-react';
+import { ClipboardList, Wallet } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { index as serviceRequestsIndex } from '@/routes/service-requests';
+import { index as budgetsIndex } from '@/routes/budgets';
 
 export type Application = {
     name: string;
@@ -17,5 +18,11 @@ export const applications: Application[] = [
         description: 'Internal Business Request Management',
         icon: ClipboardList,
         href: serviceRequestsIndex(),
+    },
+    {
+        name: 'Budgets',
+        description: 'Budget Monitoring and Financial Reporting',
+        icon: Wallet,
+        href: budgetsIndex(),
     },
 ];

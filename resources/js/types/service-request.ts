@@ -70,3 +70,18 @@ export type Currency = {
     name: string;
     symbol: string | null;
 };
+
+export type ServiceRequestSortColumn =
+    | 'title'
+    | 'status'
+    | 'priority'
+    | 'created_by'
+    | 'amount_usd'
+    | 'created_at';
+
+export type ServiceRequestSortDirection = 'asc' | 'desc';
+
+export type ServiceRequestSort = {
+    column: ServiceRequestSortColumn;
+    direction: ServiceRequestSortDirection;
+};

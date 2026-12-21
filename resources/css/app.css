@@ -141,3 +141,259 @@
         @apply bg-background text-foreground;
     }
 }
+
+/* Budget report printing */
+
+@page budget-report {
+    size: A4 portrait;
+    margin: 10mm;
+}
+
+@media print {
+    /* Reset application containers */
+
+    html:has(.budget-report),
+    body:has(.budget-report),
+    #app:has(.budget-report) {
+        display: block;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        overflow: visible !important;
+        margin: 0;
+        padding: 0;
+    }
+
+    html:has(.budget-report) {
+        page: budget-report;
+    }
+
+    /* Main report */
+
+    .budget-report {
+        display: block;
+        width: 100%;
+        max-width: none;
+        margin: 0;
+        padding: 0;
+        font-size: 9pt;
+        line-height: 1.35;
+
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .budget-report > * + * {
+        margin-top: 3mm;
+    }
+
+    /* Header */
+
+    .budget-report .budget-report-header {
+        margin-top: 0;
+        gap: 1mm;
+    }
+
+    .budget-report-header h1 {
+        margin: 0;
+        font-size: 15pt;
+        line-height: 1.2;
+    }
+
+    .budget-report-subtitle {
+        display: flex;
+        flex-wrap: nowrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 2mm;
+    }
+
+    .budget-report-subtitle p {
+        margin: 0;
+        font-size: 8pt;
+        line-height: 1.3;
+    }
+
+    .budget-report-subtitle p:last-child {
+        white-space: nowrap;
+    }
+
+    /* Applied filters */
+
+    .budget-report-filters {
+        padding: 3mm;
+        gap: 2mm;
+        break-inside: avoid;
+    }
+
+    .budget-report-filters-heading {
+        display: flex;
+        justify-content: flex-start;
+        align-items: center;
+        gap: 2mm;
+    }
+
+    .budget-report-filters-heading h2 {
+        flex: none;
+        width: auto;
+        text-align: left;
+        margin: 0;
+        font-size: 10pt;
+    }
+
+    .budget-report .budget-report-filters-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 2mm;
+    }
+
+    .budget-report-filters-grid > * {
+        min-width: 0;
+        gap: 1mm;
+    }
+
+    .budget-report-filters p,
+    .budget-report-filters span {
+        font-size: 8pt;
+        line-height: 1.3;
+        overflow-wrap: anywhere;
+    }
+
+    /* KPI cards */
+
+    .budget-report-kpis {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 2mm;
+        break-inside: avoid;
+    }
+
+    .budget-report-kpi {
+        padding: 3mm;
+        gap: 1.5mm;
+        break-inside: avoid;
+    }
+
+    .budget-report-kpi-label {
+        font-size: 9pt;
+        line-height: 1.2;
+    }
+
+    .budget-report-kpi-value {
+        font-size: 12pt;
+        line-height: 1.3;
+        overflow-wrap: anywhere;
+    }
+
+    .budget-report-kpi-description {
+        font-size: 7.5pt;
+        line-height: 1.3;
+    }
+
+    /* Budget charts */
+
+    .budget-report-charts {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 2mm;
+        break-inside: avoid;
+    }
+
+    .budget-report-charts > * {
+        padding: 3mm;
+        gap: 2mm;
+    }
+
+    .budget-report-charts h2,
+    .budget-report-charts h3 {
+        font-size: 10pt;
+        margin: 0;
+    }
+
+    .budget-report-charts p,
+    .budget-report-charts span {
+        font-size: 8pt;
+        line-height: 1.3;
+    }
+
+    .budget-report .budget-report-chart-item {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        column-gap: 2mm;
+        row-gap: 1mm;
+        break-inside: avoid;
+    }
+
+    .budget-report-chart-item > :first-child {
+        grid-column: 1 / -1;
+    }
+
+    .budget-report .budget-report-chart-track {
+        height: 1.5mm;
+    }
+
+    .budget-report .budget-report-chart-percentage {
+        min-width: 9mm;
+        margin: 0;
+        font-size: 7.5pt;
+        white-space: nowrap;
+    }
+
+    /* Requests table */
+
+    .budget-report-table {
+        display: block;
+        break-inside: auto;
+    }
+
+    .budget-report-table > * + * {
+        margin-top: 2mm;
+    }
+
+    .budget-report-table h2 {
+        font-size: 11pt;
+    }
+
+    .budget-report .overflow-x-auto {
+        overflow: visible !important;
+    }
+
+    .budget-report table {
+        width: 100%;
+        min-width: 0;
+        font-size: 8pt;
+    }
+
+    .budget-report th,
+    .budget-report td {
+        padding: 2mm;
+        font-size: 8pt;
+        line-height: 1.3;
+    }
+
+    .budget-report thead {
+        display: table-header-group;
+        break-inside: avoid;
+    }
+
+    .budget-report tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    .budget-report h1,
+    .budget-report h2,
+    .budget-report h3 {
+        break-after: avoid;
+    }
+
+    .budget-report td:first-child {
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .budget-report-table > p {
+        font-size: 8pt;
+    }
+}

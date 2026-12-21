@@ -80,4 +80,15 @@ class ServiceRequest extends Model
                 ->orWhereRaw("LOWER(description) LIKE LOWER(?) ESCAPE '!'", [$like]);
         });
     }
+
+    /**
+     * Restrict the query to requests with a positive budget.
+     *
+     * @param  Builder<ServiceRequest>  $query
+     * @return Builder<ServiceRequest>
+     */
+    public function scopeBudgeted(Builder $query): Builder
+    {
+        return $query->where('amount_usd', '>', 0);
+    }
 }
